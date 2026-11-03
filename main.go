@@ -10,7 +10,7 @@
 //	clear    run after slk exits: take the unread badge down
 //	notify   slk's notify_command: a herdr toast, or an OS notification
 //
-// See README.md and docs/superpowers/specs/ for the design.
+// See README.md for installation, configuration and how it works.
 package main
 
 import (

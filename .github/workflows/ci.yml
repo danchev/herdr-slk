@@ -5,14 +5,19 @@ on:
     branches: [master]
   pull_request:
 
+env:
+  HERDR_VERSION: "0.9.5"
+  SLK_VERSION: "0.31.0"
+
 jobs:
   lint-and-unit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
+          cache: false
       - name: gofmt
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - run: go vet ./...
@@ -20,15 +25,32 @@ jobs:
       - name: shellcheck
         run: shellcheck -x tests/*.sh
 
-  # The integration tests drive a real headless herdr server and the real
-  # slk binary in its offline demo mode.
+  # A real headless herdr server and the real slk binary in demo mode.
   integration:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Install herdr and slk
+          cache: false
+      - name: Install herdr and slk (macOS)
+        if: runner.os == 'macOS'
         run: brew install herdr gammons/tap/slk
+      - name: Install herdr and slk (Linux)
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          gh release download "v$HERDR_VERSION" -R herdrdev/herdr -p herdr-linux-x86_64 -O "$HOME/.local/bin/herdr"
+          chmod +x "$HOME/.local/bin/herdr"
+          gh release download "v$SLK_VERSION" -R gammons/slk -p "slk_${SLK_VERSION}_linux_x86_64.tar.gz" -O slk.tar.gz
+          tar -xzf slk.tar.gz -C "$HOME/.local/bin" slk
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: herdr --version && slk --version
       - run: tests/run.sh

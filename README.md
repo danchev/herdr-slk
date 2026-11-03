@@ -10,7 +10,7 @@ slk has no way to be driven from outside, so the plugin works through slk's own 
 
 ## Requirements
 
-- herdr 0.9.0 or newer
+- herdr 0.9.5 or newer
 - slk with `status_command` support (0.31.0 or newer)
 - Go 1.22 or newer, to build the plugin at install time. herdr runs the manifest's `go build` during `plugin install` and `plugin update`, and doesn't install Go for you.
 - macOS or Linux. The OS notification fallback uses `osascript` on macOS and `notify-send` on Linux.
@@ -24,7 +24,7 @@ herdr plugin install danchev/herdr-slk
 For a local checkout, build it and link it instead (`plugin link` doesn't run build commands):
 
 ```sh
-go build -o bin/slk-herdr .
+go build -trimpath -o bin/slk-herdr .
 herdr plugin link /path/to/herdr-slk
 ```
 
@@ -88,7 +88,7 @@ herdr plugin action invoke slk.unwire
 herdr plugin uninstall slk
 ```
 
-`unwire` removes the two keys `setup` added (with a backup) and leaves any you set yourself. Do it before uninstalling: `notify_command` replaces slk's own notifications, so a config still pointing at the plugin would leave slk with no notifications at all. Restart slk afterwards. herdr keeps the plugin's state directory after uninstall; `herdr plugin config-dir slk` shows the config directory, and the state directory is next to it under `~/.local/state/herdr/plugins/slk`.
+`unwire` removes the two keys `setup` added (with a backup) and leaves any you set yourself. Do it before uninstalling: `notify_command` replaces slk's own notifications, so a config still pointing at the plugin would leave slk with no notifications at all. Restart slk afterwards. herdr keeps the plugin's directories after uninstall: the state directory `~/.local/state/herdr/plugins/slk` and the config directory that `herdr plugin config-dir slk` prints. Delete them to remove every trace.
 
 ## Troubleshooting
 
@@ -130,11 +130,9 @@ go vet ./... && shellcheck -x tests/*.sh
 
 The integration tests start a throwaway headless herdr session (`herdr --session slk-test-<pid> server`) and never touch your running one. The toggle tests run the real slk binary in its offline demo mode (`slk --demo`), so slk must be installed.
 
-The design is in [docs/superpowers/specs/2026-11-02-herdr-slk-plugin-design.md](docs/superpowers/specs/2026-11-02-herdr-slk-plugin-design.md).
-
 ## Listing on the herdr marketplace
 
-The [marketplace](https://herdr.dev/tui/docs/marketplace/) indexes public GitHub repositories tagged `herdr-plugin` that have a parseable `herdr-plugin.toml` on the default branch. This repository is private; to list it:
+The [marketplace](https://herdr.dev/tui/docs/marketplace/) indexes public GitHub repositories tagged `herdr-plugin` that have a parseable `herdr-plugin.toml` on the default branch. To list this one:
 
 ```sh
 gh repo edit danchev/herdr-slk --visibility public --accept-visibility-change-consequences
