@@ -1,8 +1,8 @@
 id = "slk"
 name = "slk"
-version = "0.0.1"
+version = "0.0.2"
 min_herdr_version = "0.9.5"
-description = "slk, the Slack TUI, in herdr: a toggle key, an unread badge in the Space sidebar, and Slack toasts."
+description = "slk, the Slack TUI, in herdr: a toggle key, an unread badge in the Space sidebar, Slack toasts, and a setup doctor."
 platforms = ["linux", "macos"]
 
 [[build]]
@@ -23,5 +23,41 @@ id = "unwire"
 title = "Unwire slk from herdr"
 command = ["./bin/slk-herdr", "unwire"]
 
+[[actions]]
+id = "doctor"
+title = "Check the slk setup"
+command = ["./bin/slk-herdr", "doctor"]
+
+# The doctor report, opened by the doctor action.
+[[panes]]
+id = "doctor"
+title = "slk doctor"
+placement = "popup"
+width = "90%"
+height = "90%"
+command = ["./bin/slk-herdr", "doctor", "--pause"]
+
 [[startup]]
 command = ["./bin/slk-herdr", "startup"]
+
+# Keep the unread badge on the workspace holding slk, and take it down once
+# slk is gone, however it was started.
+[[events]]
+on = "pane.exited"
+command = ["./bin/slk-herdr", "event"]
+
+[[events]]
+on = "pane.closed"
+command = ["./bin/slk-herdr", "event"]
+
+[[events]]
+on = "workspace.closed"
+command = ["./bin/slk-herdr", "event"]
+
+[[events]]
+on = "pane.moved"
+command = ["./bin/slk-herdr", "event"]
+
+[[events]]
+on = "pane.focused"
+command = ["./bin/slk-herdr", "event"]

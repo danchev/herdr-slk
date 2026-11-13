@@ -3,15 +3,16 @@
 A [herdr](https://herdr.dev) plugin for [slk](https://github.com/gammons/slk), the Slack TUI.
 
 - **Toggle:** one key jumps to the tab running slk, and the same key jumps back. If slk isn't running, it starts slk in a new `slack` workspace.
-- **Unread badge:** slk's unread count shows next to the slk workspace in herdr's Space sidebar, for example `slack  3 +1` (3 unread channels in the active Slack workspace, 1 in others).
-- **Toasts:** Slack mentions and DMs show up as herdr notifications. When no herdr client is attached, they fall back to an OS notification so you don't miss them.
+- **Unread badge:** slk's unread count shows next to the slk workspace in herdr's Space sidebar, for example `slack  3 +1` (3 unread channels in the active Slack workspace, 1 in others). It follows slk's pane when you move it to another workspace, and goes away once slk quits.
+- **Toasts:** Slack mentions and DMs show up as herdr notifications, with a sound: DMs play herdr's "request" sound and channel mentions the quieter "done". There's no toast while slk's tab is the one you're looking at. When no herdr client is attached, toasts fall back to an OS notification so you don't miss them.
+- **Doctor:** `slk.doctor` checks the whole setup and tells you what to fix.
 
 slk has no way to be driven from outside, so the plugin works through slk's own `status_command` and `notify_command` hooks and herdr's CLI.
 
 ## Requirements
 
 - herdr 0.9.5 or newer
-- slk with `status_command` support (0.31.0 or newer)
+- slk with `status_command` support (0.31.0 or newer). Checked with slk up to 0.35.0.
 - Go 1.22 or newer, to build the plugin at install time. herdr runs the manifest's `go build` during `plugin install` and `plugin update`, and doesn't install Go for you.
 - macOS or Linux. The OS notification fallback uses `osascript` on macOS and `notify-send` on Linux.
 
@@ -79,6 +80,40 @@ When slk isn't running, the toggle starts it with plain `slk`. To use a full pat
 echo "/opt/homebrew/bin/slk" > "$(herdr plugin config-dir slk)/slk-command"
 ```
 
+## Toast settings
+
+Two files in the plugin config directory change the toasts. Each holds one word on its first line:
+
+| File | Values |
+|---|---|
+| `toast-sound` | `auto` (default): `request` for DMs, `done` for channel mentions and keywords. `none`, `done` or `request`: that sound for every toast. herdr's `[ui.sound]` config picks the sound files. |
+| `toast-focused` | `hide` (default): no toast while slk's tab is herdr's active tab, as herdr does for its own popups. `show`: a toast anyway. |
+
+```sh
+echo none > "$(herdr plugin config-dir slk)/toast-sound"
+```
+
+herdr can't tell the plugin whether a client is attached, so with `hide`, a message that arrives while herdr is detached with slk's tab active gets no notification at all. Use `show` if you often leave slk in front and detach.
+
+The hooks slk runs aren't told the config directory, so `setup` records it, and every herdr server start records it again. Run `setup` once after updating from 0.0.1, or restart the herdr server.
+
+## Doctor
+
+```sh
+herdr plugin action invoke slk.doctor
+```
+
+Bind it to a key like `slk.toggle` if you like. It opens a popup that checks:
+
+- the slk the toggle starts is found and is 0.31.0 or newer
+- the copy slk's hooks run is installed and current
+- slk's config runs both hooks, and its notifications are on
+- herdr's config has a key for `slk.toggle` and shows `$slk_unread` in the Space sidebar
+- a running slk started after its hooks last changed (slk reads them only at startup)
+- the hooks logged no warnings in the last day
+
+Each problem comes with the fix. When herdr can't open the popup, the report goes to `herdr plugin log list --plugin slk` and a toast sums it up.
+
 ## Uninstall
 
 Unwire slk first, then uninstall:
@@ -92,6 +127,8 @@ herdr plugin uninstall slk
 
 ## Troubleshooting
 
+Start with `herdr plugin action invoke slk.doctor`; it checks most of the list below.
+
 - **Badge or toasts don't appear:** slk discards its hooks' output, so the plugin logs every warning to `slk-herdr.log` in its state directory (`~/.local/state/herdr/plugins/slk/slk-herdr.log`, rotated at 256 KB). Errors from `toggle`, `setup` and `unwire` also appear in `herdr plugin log list --plugin slk`.
 - **Nothing happens at all:** slk reads `status_command` and `notify_command` only at startup. Restart slk after `setup`.
 - **No toasts, but the badge works:** check `[notifications] enabled = true` in slk's config.
@@ -99,11 +136,11 @@ herdr plugin uninstall slk
 
 ## What it runs
 
-Like every herdr plugin, this runs as your user with no sandbox. On install herdr runs `go build` in the plugin directory. At herdr server start it runs `slk-herdr startup`. The toggle, setup and unwire actions run only when you invoke them. `setup` and `unwire` edit `~/.config/slk/config.toml` and back it up first. slk itself runs the stable copy for its two hooks. The plugin only talks to herdr's CLI and your desktop notifier, never to the network.
+Like every herdr plugin, this runs as your user with no sandbox. On install herdr runs `go build` in the plugin directory. At herdr server start it runs `slk-herdr startup`. herdr runs `slk-herdr event` when a pane exits, closes, moves or gets focus, and when a workspace closes; it returns at once unless a badge is up. The toggle, setup, unwire and doctor actions run only when you invoke them. `setup` and `unwire` edit `~/.config/slk/config.toml` and back it up first. slk itself runs the stable copy for its two hooks. The plugin only talks to herdr's CLI and your desktop notifier, never to the network.
 
 ## How it works
 
-The plugin is one Go binary, `bin/slk-herdr`, built from the package at the repo root ([main.go](main.go) dispatches; [status.go](status.go), [notify.go](notify.go), [setup.go](setup.go), [toggle.go](toggle.go) hold one subcommand each; [herdr.go](herdr.go) wraps the herdr CLI; [badge.go](badge.go) keeps the badge file):
+The plugin is one Go binary, `bin/slk-herdr`, built from the package at the repo root ([main.go](main.go) dispatches; [status.go](status.go), [notify.go](notify.go), [setup.go](setup.go), [toggle.go](toggle.go), [events.go](events.go), [doctor.go](doctor.go) hold one subcommand each; [herdr.go](herdr.go) wraps the herdr CLI; [badge.go](badge.go) keeps the badge file):
 
 | Subcommand | Run by | Does |
 |---|---|---|
@@ -111,13 +148,15 @@ The plugin is one Go binary, `bin/slk-herdr`, built from the package at the repo
 | `setup` | the `slk.setup` action | Installs the stable copy and wires slk's config, as described above. |
 | `unwire` | the `slk.unwire` action | Removes those keys again, as described in [Uninstall](#uninstall). |
 | `startup` | herdr at server start | Refreshes the stable copy after a plugin update, and puts the last badge back on the workspace running slk (herdr forgets workspace tokens when its server restarts). |
-| `status` | slk's `status_command` | Sets the `slk_unread` token on the herdr workspace holding the slk pane, and remembers it in the `badge` file of the state dir. If the pane moved to another workspace, the old workspace's badge is cleared. |
+| `status` | slk's `status_command` | Sets the `slk_unread` token on the herdr workspace holding the slk pane, and remembers it and slk's pane in the `badge` file of the state dir. If the pane moved to another workspace, the old workspace's badge is cleared. |
 | `clear` | the shell line `toggle` starts slk with, once slk exits | Takes the badge down. |
-| `notify` | slk's `notify_command` | Shows a herdr toast, or an OS notification when herdr can't show one or slk runs outside herdr. |
+| `notify` | slk's `notify_command` | Shows a herdr toast with a sound, nothing while slk's tab is active, or an OS notification when herdr can't show one or slk runs outside herdr. |
+| `event` | herdr's event hooks | Moves the badge when slk's pane moves (herdr gives a moved pane a new id), and takes it down when slk's pane exits or closes or its workspace closes. Quitting slk leaves its shell running, which herdr reports as no event, so on every focus change it also checks the remembered pane still runs slk. |
+| `doctor` | the `slk.doctor` action | Opens the doctor popup, which runs `doctor --pause`: the checks in [Doctor](#doctor), then waits for Enter. |
 
 slk runs inside a herdr pane, so its hooks inherit `HERDR_SOCKET_PATH` and `HERDR_PANE_ID` and can call `herdr` directly. Outside herdr, `status` does nothing and `notify` goes straight to the OS notification.
 
-The badge is only cleared automatically when slk was started by the toggle. If you start slk yourself and quit it, the badge keeps its last value until the next toggle or herdr restart.
+The badge goes away however slk was started: at once when slk's pane or workspace closes, at the next focus change when you quit slk and keep its shell.
 
 ## Contributing
 

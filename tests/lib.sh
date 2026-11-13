@@ -28,13 +28,14 @@ export HERDR_PLUGIN_STATE_DIR="$STATE_DIR"
 # shellcheck disable=SC2034 # used by the spec files
 BADGE_FILE="$STATE_DIR/badge"
 
-# Closes every workspace in the test session and empties the plugin dirs.
+# Closes every workspace in the test session and empties the plugin dirs
+# and the XDG config dir tests point slk and herdr at.
 reset_herdr() {
 	local ws
 	for ws in $(herdr workspace list | jq -r '.result.workspaces[].workspace_id'); do
 		herdr workspace close "$ws" >/dev/null
 	done
-	rm -rf "$STATE_DIR" "$TEST_TMP/config"
+	rm -rf "$STATE_DIR" "$TEST_TMP/config" "$TEST_TMP/xdg"
 	mkdir -p "$STATE_DIR" "$TEST_TMP/config"
 }
 
@@ -112,4 +113,10 @@ run_plugin() { # subcommand
 		HERDR_PLUGIN_STATE_DIR="$STATE_DIR" \
 		HERDR_PLUGIN_CONFIG_DIR="$TEST_TMP/config" \
 		"$SCRIPT" "$@"
+}
+
+# True once a program other than the pane's shell is in front.
+pane_busy() { # pane_id
+	herdr pane process-info --pane "$1" |
+		jq -e '.result.process_info as $p | $p.foreground_processes | any(.pid != $p.shell_pid)' >/dev/null
 }

@@ -9,6 +9,8 @@
 //	status   slk's status_command: mirror unread counts into a workspace token
 //	clear    run after slk exits: take the unread badge down
 //	notify   slk's notify_command: a herdr toast, or an OS notification
+//	event    event hooks: move the badge with slk's pane, clear it when slk goes
+//	doctor   plugin action: check the setup and show what to fix
 //
 // See README.md for installation, configuration and how it works.
 package main
@@ -45,8 +47,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdStartup(stderr)
 	case "toggle":
 		return cmdToggle(stderr)
+	case "event":
+		return cmdEvent(stderr)
+	case "doctor":
+		return cmdDoctor(args[1:], stdout, stderr)
 	default:
-		fmt.Fprintln(stderr, "usage: slk-herdr toggle|setup|unwire|startup|status|clear|notify")
+		fmt.Fprintln(stderr, "usage: slk-herdr toggle|setup|unwire|startup|status|clear|notify|event|doctor")
 		return 2
 	}
 }

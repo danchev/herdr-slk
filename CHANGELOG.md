@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.0.2
+
+- The badge follows slk's pane to another workspace at once, instead of at slk's next unread change.
+- The badge goes away once slk is gone, however slk was started: when its pane exits or closes, when its workspace closes, or at the next focus change after you quit slk and keep its shell. 0.0.1 cleared it only for an slk started by the toggle.
+- Toasts play a sound: herdr's "request" for DMs, "done" for channel mentions and keywords. Set it with `toast-sound` in the plugin config dir.
+- No toast while slk's tab is herdr's active tab. `show` in `toast-focused` brings it back.
+- `slk.doctor` action: checks slk's version, the hook wiring, slk's notifications, the toggle key, the sidebar badge, whether slk needs a restart, and recent warnings, in a popup with a fix for each problem.
+- `setup` and `unwire` record when they changed slk's hooks, for the doctor's restart check, and `setup` and `startup` record the plugin config dir for slk's hooks. Run `setup` once after updating, or restart the herdr server.
+- Checked with slk 0.32.0 to 0.35.0; none of them changed the hooks.
+
 ## 0.0.1
 
 Initial release.

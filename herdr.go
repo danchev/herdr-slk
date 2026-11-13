@@ -125,26 +125,33 @@ func listPanes() ([]paneInfo, error) {
 	return resp.Result.Panes, nil
 }
 
-// paneRunsSlk reports whether a pane's foreground process is slk.
-func paneRunsSlk(paneID string) bool {
+// process is one of a pane's foreground processes.
+type process struct {
+	Name string `json:"name"`
+	PID  int    `json:"pid"`
+}
+
+// paneForeground returns a pane's foreground processes and the pid of the
+// shell the pane started with.
+func paneForeground(paneID string) (procs []process, shellPID int, err error) {
 	var resp struct {
 		Result struct {
 			ProcessInfo struct {
-				Foreground []struct {
-					Name string `json:"name"`
-				} `json:"foreground_processes"`
+				Foreground []process `json:"foreground_processes"`
+				ShellPID   int       `json:"shell_pid"`
 			} `json:"process_info"`
 		} `json:"result"`
 	}
 	if err := herdrJSON(&resp, "pane", "process-info", "--pane", paneID); err != nil {
-		return false
+		return nil, 0, err
 	}
-	for _, p := range resp.Result.ProcessInfo.Foreground {
-		if p.Name == "slk" {
-			return true
-		}
-	}
-	return false
+	return resp.Result.ProcessInfo.Foreground, resp.Result.ProcessInfo.ShellPID, nil
+}
+
+// paneRunsSlk reports whether a pane's foreground process is slk.
+func paneRunsSlk(paneID string) bool {
+	running, _ := slkInPane(paneID)
+	return running
 }
 
 // findSlkPane returns the first pane whose foreground process is slk.
@@ -171,15 +178,34 @@ func focusTab(tabID string) error {
 	return err
 }
 
+// focusedTab is the tab herdr has focused, from the session snapshot.
+func focusedTab() (string, error) {
+	var resp struct {
+		Result struct {
+			Snapshot struct {
+				FocusedTabID string `json:"focused_tab_id"`
+			} `json:"snapshot"`
+		} `json:"result"`
+	}
+	if err := herdrJSON(&resp, "api", "snapshot"); err != nil {
+		return "", err
+	}
+	return resp.Result.Snapshot.FocusedTabID, nil
+}
+
 // showToast shows a herdr notification and reports whether herdr showed it
 // (it does not while no client is attached).
-func showToast(title, body string) bool {
+func showToast(title, body, sound string) bool {
 	var resp struct {
 		Result struct {
 			Shown bool `json:"shown"`
 		} `json:"result"`
 	}
-	if err := herdrJSON(&resp, "notification", "show", title, "--body", body); err != nil {
+	args := []string{"notification", "show", title, "--body", body}
+	if sound != "" {
+		args = append(args, "--sound", sound)
+	}
+	if err := herdrJSON(&resp, args...); err != nil {
 		return false
 	}
 	return resp.Result.Shown

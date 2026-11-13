@@ -152,7 +152,8 @@ test_startup_restores_the_badge_to_the_workspace_running_slk() {
 	echo "w999 3 +1" >"$BADGE_FILE"
 	run_plugin startup
 	assert_eq "$(workspace_token "$ws")" "3 +1" token
-	assert_eq "$(cat "$BADGE_FILE")" "$ws 3 +1" badge
+	assert_eq "$(sed -n 1p "$BADGE_FILE")" "$ws 3 +1" badge
+	assert_eq "$(sed -n 2p "$BADGE_FILE")" "$(jq -r .root_pane.pane_id <<<"$slack")" "badge pane"
 }
 
 test_startup_forgets_the_badge_when_slk_is_not_running() {

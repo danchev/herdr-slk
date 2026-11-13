@@ -10,7 +10,9 @@ The plugin is one Go package at the repository root, built into `bin/slk-herdr`:
 | [toggle.go](toggle.go) | `toggle` |
 | [setup.go](setup.go) | `setup`, `unwire`, `startup` and the TOML edits to slk's config |
 | [status.go](status.go) | `status` and `clear` |
-| [notify.go](notify.go) | `notify` and the OS notification fallback |
+| [notify.go](notify.go) | `notify`: toast sound, the active-tab check and the OS notification fallback |
+| [events.go](events.go) | `event`, the manifest's event hooks |
+| [doctor.go](doctor.go) | `doctor` and its checks |
 | [badge.go](badge.go) | The unread badge: formatting and the `badge` state file |
 | [herdr.go](herdr.go) | The herdr CLI wrapper |
 
@@ -29,13 +31,13 @@ herdr plugin action invoke slk.setup
 ## Tests
 
 ```sh
-go test ./...          # unit tests: badge formatting, the slk command file, shell quoting, TOML edits
+go test ./...          # unit tests: badge formatting, config files, shell quoting, TOML edits, toast sounds, doctor parsing
 tests/run.sh           # integration tests; builds bin/slk-herdr first
 tests/run.sh toggle    # one spec file from tests/
 go vet ./... && gofmt -l . && shellcheck -x tests/*.sh
 ```
 
-The integration tests start a throwaway headless herdr server in a named session (`herdr --session slk-test-<pid> server`) and never touch your running session. The toggle tests run the real slk binary in its offline demo mode (`slk --demo`), so herdr and slk must be installed. Tests drive the binary the way herdr and slk do, through environment variables and the herdr CLI; there are no mocks.
+The integration tests start a throwaway headless herdr server in a named session (`herdr --session slk-test-<pid> server`) and never touch your running session. The toggle tests run the real slk binary in its offline demo mode (`slk --demo`), so herdr and slk must be installed. Tests drive the binary the way herdr and slk do, through environment variables and the herdr CLI; there are no mocks. The test server doesn't link the plugin, so `tests/event.spec.sh` sends events itself, in the JSON shape herdr 0.9.5 passes in `HERDR_PLUGIN_EVENT_JSON`. Check that shape again when raising the herdr version.
 
 New integration tests go in `tests/<subcommand>.spec.sh` as `test_*` functions. Each runs in its own subshell with `set -euo pipefail`, after every workspace in the test session has been closed.
 

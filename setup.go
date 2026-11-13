@@ -280,7 +280,7 @@ func backupFile(path string) error {
 func report(stdout io.Writer, msg string) {
 	fmt.Fprintln(stdout, msg)
 	if inHerdr() {
-		showToast("herdr-slk", msg)
+		showToast("herdr-slk", msg, "")
 	}
 }
 
@@ -294,17 +294,22 @@ func hookValue(stable, key string) string {
 }
 
 // recordHerdrBin saves herdr's absolute path next to the stable copy, for
-// hooks run by an slk whose PATH lacks herdr. setup and startup both call
-// it, so a moved herdr (eg. after an upgrade) is picked up at the next
-// herdr server start. Best effort.
+// hooks run by an slk whose PATH lacks herdr, and the plugin config dir,
+// which slk's hooks are not told. setup and startup both call it, so a
+// moved herdr (eg. after an upgrade) is picked up at the next herdr server
+// start. Best effort.
 func recordHerdrBin(stable string, stderr io.Writer) {
-	bin, ok := liveHerdrBin()
-	if !ok || !filepath.IsAbs(bin) {
-		return
+	if bin, ok := liveHerdrBin(); ok && filepath.IsAbs(bin) {
+		path := filepath.Join(filepath.Dir(stable), herdrBinFile)
+		if err := os.WriteFile(path, []byte(bin+"\n"), 0o644); err != nil {
+			warn(stderr, "could not record the herdr path: %v", err)
+		}
 	}
-	path := filepath.Join(filepath.Dir(stable), herdrBinFile)
-	if err := os.WriteFile(path, []byte(bin+"\n"), 0o644); err != nil {
-		warn(stderr, "could not record the herdr path: %v", err)
+	if dir := os.Getenv("HERDR_PLUGIN_CONFIG_DIR"); filepath.IsAbs(dir) {
+		path := filepath.Join(filepath.Dir(stable), configDirFile)
+		if err := os.WriteFile(path, []byte(dir+"\n"), 0o644); err != nil {
+			warn(stderr, "could not record the plugin config dir: %v", err)
+		}
 	}
 }
 
@@ -360,6 +365,7 @@ func cmdSetup(stdout, stderr io.Writer) int {
 			warn(stderr, "setup: could not update %s: %v", config, err)
 			return 1
 		}
+		recordHooksChanged()
 		report(stdout, fmt.Sprintf("Wired slk to herdr in %s. Restart slk to apply.", config))
 	} else if len(conflicts) == 0 {
 		report(stdout, "slk is already wired to herdr.")
@@ -428,6 +434,7 @@ func cmdUnwire(stdout, stderr io.Writer) int {
 			warn(stderr, "unwire: could not update %s: %v", config, err)
 			return 1
 		}
+		recordHooksChanged()
 		report(stdout, fmt.Sprintf("Unwired slk from herdr in %s. Restart slk to apply.", config))
 	} else if len(foreign) == 0 {
 		report(stdout, "slk is not wired to herdr.")

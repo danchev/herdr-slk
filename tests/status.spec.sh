@@ -82,7 +82,8 @@ test_status_remembers_the_badge_in_the_state_dir() {
 	local ws
 	ws="$(new_workspace slack)"
 	slk_status "$(jq -r .root_pane.pane_id <<<"$ws")" 3 1
-	assert_eq "$(cat "$BADGE_FILE")" "$(jq -r .workspace.workspace_id <<<"$ws") 3 +1" badge
+	assert_eq "$(sed -n 1p "$BADGE_FILE")" "$(jq -r .workspace.workspace_id <<<"$ws") 3 +1" badge
+	assert_eq "$(sed -n 2p "$BADGE_FILE")" "$(jq -r .root_pane.pane_id <<<"$ws")" "badge pane"
 }
 
 test_status_forgets_the_badge_when_all_read() {
@@ -105,6 +106,8 @@ test_status_moves_the_badge_with_the_pane() {
 	slk_status "$pane" 3 0
 	assert_eq "$(workspace_token "$(jq -r .workspace.workspace_id <<<"$other")")" "3" "new workspace token"
 	assert_eq "$(workspace_token "$(jq -r .workspace.workspace_id <<<"$slack")")" "" "old workspace token"
+	assert_eq "$(sed -n 2p "$BADGE_FILE")" "$(herdr pane list | jq -r --arg w "$(jq -r .workspace.workspace_id <<<"$other")" \
+		'[.result.panes[] | select(.workspace_id == $w)] | last | .pane_id')" "badge pane after the move"
 }
 
 test_status_from_the_stable_copy_keeps_state_next_to_itself() {
@@ -114,7 +117,7 @@ test_status_from_the_stable_copy_keeps_state_next_to_itself() {
 	# slk runs the stable copy without HERDR_PLUGIN_STATE_DIR.
 	env -u HERDR_PLUGIN_STATE_DIR HERDR_ENV=1 HERDR_PANE_ID="$(jq -r .root_pane.pane_id <<<"$ws")" \
 		SLK_UNREAD=1 SLK_OTHER_UNREAD=0 "$STATE_DIR/slk-herdr" status
-	assert_eq "$(cat "$BADGE_FILE")" "$(jq -r .workspace.workspace_id <<<"$ws") 1" badge
+	assert_eq "$(sed -n 1p "$BADGE_FILE")" "$(jq -r .workspace.workspace_id <<<"$ws") 1" badge
 }
 
 test_clear_removes_the_badge() {

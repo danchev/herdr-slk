@@ -5,15 +5,17 @@ import (
 	"os"
 )
 
-// callingWorkspace is the workspace holding the calling pane. The pane
-// lookup follows a pane that was moved; HERDR_WORKSPACE_ID is the fallback.
-func callingWorkspace() string {
+// callingPane is the pane slk runs in and the workspace holding it. The
+// pane lookup follows a pane that was moved (herdr resolves the old id in
+// HERDR_PANE_ID as an alias, and answers with the current one);
+// HERDR_WORKSPACE_ID, with no pane, is the fallback.
+func callingPane() (pane, ws string) {
 	if os.Getenv("HERDR_PANE_ID") != "" {
-		if pane, err := currentPane(); err == nil && pane.WorkspaceID != "" {
-			return pane.WorkspaceID
+		if p, err := currentPane(); err == nil && p.WorkspaceID != "" {
+			return p.PaneID, p.WorkspaceID
 		}
 	}
-	return os.Getenv("HERDR_WORKSPACE_ID")
+	return "", os.Getenv("HERDR_WORKSPACE_ID")
 }
 
 // cmdStatus is slk's status_command (and, with zero counts, `clear`). It
@@ -22,21 +24,21 @@ func cmdStatus(unread, other string, stderr io.Writer) int {
 	if !inHerdr() {
 		return 0
 	}
-	ws := callingWorkspace()
+	pane, ws := callingPane()
 	if ws == "" {
 		warn(stderr, "status: cannot tell which herdr workspace holds slk")
 		return 0
 	}
 	value := formatUnread(unread, other)
-	if oldWS, _, ok := rememberedBadge(); ok && oldWS != ws {
+	if old, ok := loadBadge(); ok && old.WS != ws {
 		// The pane moved: the old workspace may already be gone.
-		_ = setBadge(oldWS, "")
+		_ = setBadge(old.WS, "")
 	}
 	if err := setBadge(ws, value); err != nil {
 		warn(stderr, "status: herdr rejected the unread report for %s: %v", ws, err)
 		return 0
 	}
-	if err := rememberBadge(ws, value); err != nil {
+	if err := saveBadge(badgeState{WS: ws, Value: value, Pane: pane}); err != nil {
 		warn(stderr, "status: could not remember the badge: %v", err)
 	}
 	return 0
@@ -46,15 +48,15 @@ func cmdStatus(unread, other string, stderr io.Writer) int {
 // now, or forgets it when slk is not running. herdr drops workspace tokens
 // on restart, and slk only reports again on the next unread change.
 func restoreBadge() {
-	_, value, ok := rememberedBadge()
+	b, ok := loadBadge()
 	if !ok {
 		return
 	}
 	if pane, found := findSlkPane(); found {
-		if setBadge(pane.WorkspaceID, value) == nil {
-			_ = rememberBadge(pane.WorkspaceID, value)
+		if setBadge(pane.WorkspaceID, b.Value) == nil {
+			_ = saveBadge(badgeState{WS: pane.WorkspaceID, Value: b.Value, Pane: pane.PaneID})
 			return
 		}
 	}
-	_ = rememberBadge("", "")
+	_ = saveBadge(badgeState{})
 }

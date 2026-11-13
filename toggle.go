@@ -9,25 +9,50 @@ import (
 	"strings"
 )
 
-// slkCommand is the command that starts slk: the first line of slk-command
-// in the plugin config dir (eg. a full path or extra flags), or `slk`.
-func slkCommand() string {
-	dir := os.Getenv("HERDR_PLUGIN_CONFIG_DIR")
-	if dir == "" {
-		return "slk"
+// configDirFile records the plugin config dir next to the stable copy, for
+// slk's hooks, which run without HERDR_PLUGIN_CONFIG_DIR.
+const configDirFile = "config-dir"
+
+// pluginConfigDir is the plugin config dir: HERDR_PLUGIN_CONFIG_DIR inside
+// plugin commands, else the dir setup and startup recorded. Empty when
+// neither is known.
+func pluginConfigDir() string {
+	if dir := os.Getenv("HERDR_PLUGIN_CONFIG_DIR"); dir != "" {
+		return dir
 	}
-	f, err := os.Open(filepath.Join(dir, "slk-command"))
+	if dir, err := stateDir(); err == nil {
+		if data, err := os.ReadFile(filepath.Join(dir, configDirFile)); err == nil {
+			return strings.TrimSpace(string(data))
+		}
+	}
+	return ""
+}
+
+// configSetting is the first non-empty line of a file in the plugin config
+// dir, trimmed, or def when the file is missing or empty.
+func configSetting(name, def string) string {
+	dir := pluginConfigDir()
+	if dir == "" {
+		return def
+	}
+	f, err := os.Open(filepath.Join(dir, name))
 	if err != nil {
-		return "slk"
+		return def
 	}
 	defer f.Close()
 	scanner := bufio.NewScanner(f)
-	if scanner.Scan() {
+	for scanner.Scan() {
 		if line := strings.TrimSpace(scanner.Text()); line != "" {
 			return line
 		}
 	}
-	return "slk"
+	return def
+}
+
+// slkCommand is the command that starts slk: the first line of slk-command
+// in the plugin config dir (eg. a full path or extra flags), or `slk`.
+func slkCommand() string {
+	return configSetting("slk-command", "slk")
 }
 
 // shellQuote single-quotes s for sh, zsh, bash and fish.
@@ -92,10 +117,7 @@ func cmdToggle(stderr io.Writer) int {
 	}
 
 	// slk is not running, so any remembered badge is stale.
-	if oldWS, _, ok := rememberedBadge(); ok {
-		_ = setBadge(oldWS, "")
-		_ = rememberBadge("", "")
-	}
+	forgetBadge()
 	saveReturnTab()
 	home, _ := os.UserHomeDir()
 	out, err := herdr("workspace", "create", "--label", "slack", "--cwd", home, "--focus")

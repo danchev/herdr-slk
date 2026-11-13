@@ -32,9 +32,10 @@ func stateDir() (string, error) {
 	return filepath.Dir(self), nil
 }
 
-// The badge file remembers "<workspace_id> <value>" of the badge last set,
-// so it can be cleared when the pane moves or slk quits, and restored after
-// a herdr restart (herdr drops workspace tokens then).
+// The badge file remembers the badge last set, so it can be cleared when
+// slk's pane moves or goes away, and restored after a herdr restart (herdr
+// drops workspace tokens then). Line one is "<workspace_id> <value>", line
+// two the id of slk's pane when known. 0.0.1 wrote only line one.
 func badgePath() (string, error) {
 	dir, err := stateDir()
 	if err != nil {
@@ -43,38 +44,72 @@ func badgePath() (string, error) {
 	return filepath.Join(dir, "badge"), nil
 }
 
-// rememberedBadge returns the remembered workspace and value, if any.
-func rememberedBadge() (ws, value string, ok bool) {
+// badgeState is the badge last set: the workspace holding slk, the token
+// value, and slk's pane (empty when slk reported without a known pane).
+type badgeState struct {
+	WS, Value, Pane string
+}
+
+// loadBadge returns the remembered badge, if any.
+func loadBadge() (badgeState, bool) {
 	path, err := badgePath()
 	if err != nil {
-		return "", "", false
+		return badgeState{}, false
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return "", "", false
+		return badgeState{}, false
 	}
-	line, _, _ := strings.Cut(strings.TrimRight(string(data), "\n"), "\n")
-	ws, value, _ = strings.Cut(line, " ")
-	if ws == "" {
-		return "", "", false
+	lines := strings.Split(strings.TrimRight(string(data), "\n"), "\n")
+	var b badgeState
+	b.WS, b.Value, _ = strings.Cut(lines[0], " ")
+	if len(lines) > 1 {
+		b.Pane = strings.TrimSpace(lines[1])
 	}
-	return ws, value, true
+	if b.WS == "" || b.Value == "" {
+		return badgeState{}, false
+	}
+	return b, true
 }
 
-// rememberBadge records the badge, or forgets it when value is empty.
-func rememberBadge(ws, value string) error {
+// saveBadge records the badge, or forgets it when its value is empty. The
+// rename keeps a hook running at the same time from reading half a file.
+func saveBadge(b badgeState) error {
 	path, err := badgePath()
 	if err != nil {
 		return err
 	}
-	if value == "" {
+	if b.WS == "" || b.Value == "" {
 		err := os.Remove(path)
 		if os.IsNotExist(err) {
 			return nil
 		}
 		return err
 	}
-	return os.WriteFile(path, []byte(ws+" "+value+"\n"), 0o644)
+	tmp, err := os.CreateTemp(filepath.Dir(path), "badge.*")
+	if err != nil {
+		return err
+	}
+	_, err = tmp.WriteString(b.WS + " " + b.Value + "\n" + b.Pane + "\n")
+	if cerr := tmp.Close(); err == nil {
+		err = cerr
+	}
+	if err == nil {
+		err = os.Rename(tmp.Name(), path)
+	}
+	if err != nil {
+		os.Remove(tmp.Name())
+	}
+	return err
+}
+
+// forgetBadge takes the remembered badge down and forgets it. The
+// workspace may already be gone, so a herdr error is ignored.
+func forgetBadge() {
+	if b, ok := loadBadge(); ok {
+		_ = setBadge(b.WS, "")
+	}
+	_ = saveBadge(badgeState{})
 }
 
 // setBadge sets, or with an empty value clears, the badge token on a
