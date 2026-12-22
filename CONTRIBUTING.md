@@ -2,7 +2,7 @@
 
 ## Layout
 
-The Herdr app mod is in [mod/](mod), laid out as the [Herdr gallery](https://herdr.dev/gallery/?type=mods) expects: `mods/slk/`, `keys.json`, `RECIPE.md` and `preview.png`. Its decisions are in [logic.js](mod/mods/slk/logic.js), which imports nothing so that node can test it; [main.js](mod/mods/slk/main.js) draws. When its look or behavior changes, change `RECIPE.md` too. [themes/](themes) holds the slk theme in the app's colors.
+The Herdr app mod is in [mod/](https://github.com/danchev/herdr-slk/tree/master/mod), laid out as the [Herdr gallery](https://herdr.dev/gallery/?type=mods) expects: `mods/slk/`, `keys.json`, `RECIPE.md` and `preview.png`. Its decisions are in [logic.js](mod/mods/slk/logic.js), which imports nothing so that node can test it; [main.js](mod/mods/slk/main.js) draws. When its look or behavior changes, change `RECIPE.md` too. [themes/](https://github.com/danchev/herdr-slk/tree/master/themes) holds the slk theme in the app's colors.
 
 The plugin is one Go package at the repository root, built into `bin/slk-herdr`:
 
@@ -71,6 +71,10 @@ Copy `mod/mods/slk` into `$HERDR_APP_HOME/mods`, set `COMMAND` there to `["slk",
    ```
 
 Users get the release with `herdr plugin update slk`, which refetches the ref recorded at install (the default branch unless they installed with `--ref`).
+
+## The docs site
+
+GitHub Pages builds the site from the Markdown in this repository, with [_config.yml](_config.yml). Link to folders and to files without an extension by their full GitHub URL: relative links to them work on GitHub but not on the site.
 
 ## The gallery and the marketplace
 

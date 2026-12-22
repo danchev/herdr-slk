@@ -2,7 +2,7 @@
 
 ## 0.0.3
 
-- New: a mod for the Herdr app, in [`mod/`](mod). A chip under the terminals shows slk's unread count, and a click or a key goes to slk, back, or starts it. It needs no setup in slk.
+- New: a mod for the Herdr app, in [`mod/`](https://github.com/danchev/herdr-slk/tree/master/mod). A chip under the terminals shows slk's unread count, and a click or a key goes to slk, back, or starts it. It needs no setup in slk.
 - New: [`themes/herdr.toml`](themes/herdr.toml), an slk theme in the colors of the Herdr app's default dark theme.
 - The plugin's toggle starts slk in the `slack` workspace it made last time, instead of adding another one each time you quit slk. Pressed from that leftover shell, it keeps the older tab to return to.
 - The toggle no longer starts a second slk, and a herdr server start no longer forgets the badge, when herdr fails to list its panes.

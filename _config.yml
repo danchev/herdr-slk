@@ -1,0 +1,5 @@
+# The docs site, built by GitHub Pages from the Markdown in this repository.
+title: herdr-slk
+description: slk, the Slack TUI, in Herdr
+theme: jekyll-theme-primer
+exclude: [bin, tests, mod/tests]

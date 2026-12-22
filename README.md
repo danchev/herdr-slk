@@ -27,7 +27,7 @@ Ask an agent running in the Herdr app:
 
 Or by hand:
 
-1. Copy [`mod/mods/slk`](mod/mods/slk) to `~/.config/herdr-app/mods/slk`.
+1. Copy [`mod/mods/slk`](https://github.com/danchev/herdr-slk/tree/master/mod/mods/slk) to `~/.config/herdr-app/mods/slk`.
 2. Herdr's own layouts are read-only. If you use one, make a copy, which also switches to it:
    ```sh
    herdr-app do layout.clone '{"name":"main","as":"my-layout"}'
@@ -93,4 +93,4 @@ It needs macOS or Linux, herdr 0.9.5 or newer, slk 0.31.0 or newer (checked up t
 
 ## License
 
-GNU General Public License v3.0. See [LICENSE](LICENSE).
+GNU General Public License v3.0. See [LICENSE](https://github.com/danchev/herdr-slk/blob/master/LICENSE).
