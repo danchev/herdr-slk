@@ -2,4 +2,5 @@
 title: herdr-slk
 description: slk, the Slack TUI, in Herdr
 theme: jekyll-theme-primer
+include: [CONTRIBUTING.md] # the builder skips it by default
 exclude: [bin, tests, mod/tests]
