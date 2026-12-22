@@ -1,1 +1,4 @@
 bin/
+# written by `herdr-app check`
+mod/mods/slk/gpui-kit.d.ts
+mod/mods/slk/jsconfig.json

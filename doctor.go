@@ -330,8 +330,8 @@ func checkHerdrConfig() []finding {
 // last changed its hooks: slk reads them only at startup. ok is false when
 // slk is not running or either time is unknown.
 func checkSlkRestart() (finding, bool) {
-	pane, found := findSlkPane()
-	if !found {
+	pane, found, err := findSlkPane()
+	if err != nil || !found {
 		return finding{}, false
 	}
 	changed, known := hooksChangedAt()

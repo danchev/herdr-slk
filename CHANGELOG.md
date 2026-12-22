@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.0.3
+
+- New: a mod for the Herdr app, in [`mod/`](mod). A chip under the terminals shows slk's unread count, and a click or a key goes to slk, back, or starts it. It needs no setup in slk.
+- The plugin's toggle starts slk in the `slack` workspace it made last time, instead of adding another one each time you quit slk. Pressed from that leftover shell, it keeps the older tab to return to.
+- The toggle no longer starts a second slk, and a herdr server start no longer forgets the badge, when herdr fails to list its panes.
+- `setup` and `unwire` keep the file mode of slk's config. They used to change it to 0600.
+- Checked with slk 0.66.0.
+
 ## 0.0.2
 
 - The badge follows slk's pane to another workspace at once, instead of at slk's next unread change.

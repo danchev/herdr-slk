@@ -260,3 +260,11 @@ test_a_binary_outside_the_state_dir_does_not_log_next_to_itself() {
 	env -u HERDR_PLUGIN_STATE_DIR HERDR_ENV=1 "$TEST_TMP/copy/slk-herdr" setup >/dev/null 2>&1 || true
 	[[ ! -e "$TEST_TMP/copy/slk-herdr.log" ]] || fail "logged next to a binary that is not the stable copy"
 }
+
+test_startup_keeps_the_badge_when_herdr_cannot_list_panes() {
+	touch "$STATE_DIR/slk-herdr"
+	echo "w1 3" >"$BADGE_FILE"
+	flaky_herdr
+	HERDR_BIN_PATH="$TEST_TMP/flaky-herdr" run_plugin startup
+	[[ -e "$BADGE_FILE" ]] || fail "the badge was forgotten"
+}

@@ -230,3 +230,25 @@ func TestHooksChangedAtFallsBackToTheNewestBackup(t *testing.T) {
 		t.Errorf("hooksChangedAt after recordHooksChanged = %v, %v", got, ok)
 	}
 }
+
+func TestWriteLinesKeepsTheFileMode(t *testing.T) {
+	for _, mode := range []os.FileMode{0o644, 0o600, 0o640} {
+		path := filepath.Join(t.TempDir(), "config.toml")
+		if err := os.WriteFile(path, []byte("a = 1\n"), mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chmod(path, mode); err != nil {
+			t.Fatal(err)
+		}
+		if err := writeLines(path, []string{"a = 2"}); err != nil {
+			t.Fatal(err)
+		}
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := info.Mode().Perm(); got != mode {
+			t.Errorf("mode %o became %o", mode, got)
+		}
+	}
+}

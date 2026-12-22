@@ -1,6 +1,6 @@
 id = "slk"
 name = "slk"
-version = "0.0.2"
+version = "0.0.3"
 min_herdr_version = "0.9.5"
 description = "slk, the Slack TUI, in herdr: a toggle key, an unread badge in the Space sidebar, Slack toasts, and a setup doctor."
 platforms = ["linux", "macos"]

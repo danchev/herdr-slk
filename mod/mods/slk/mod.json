@@ -1,0 +1,7 @@
+{
+  "place": "none",
+  "title": "slk",
+  "palette": [
+    { "title": "slk: go to Slack, or back", "command": "slk.toggle", "words": "slack slk toggle unread messages" }
+  ]
+}

@@ -229,7 +229,14 @@ func writeLines(path string, lines []string) error {
 		return err
 	}
 	tmpName := tmp.Name()
-	_, err = tmp.WriteString(strings.Join(lines, "\n") + "\n")
+	// CreateTemp makes the file 0600: right for a new config, but an
+	// existing one keeps its mode.
+	if info, serr := os.Stat(path); serr == nil {
+		err = tmp.Chmod(info.Mode().Perm())
+	}
+	if err == nil {
+		_, err = tmp.WriteString(strings.Join(lines, "\n") + "\n")
+	}
 	if cerr := tmp.Close(); err == nil {
 		err = cerr
 	}

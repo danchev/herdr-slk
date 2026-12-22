@@ -154,18 +154,35 @@ func paneRunsSlk(paneID string) bool {
 	return running
 }
 
-// findSlkPane returns the first pane whose foreground process is slk.
-func findSlkPane() (paneInfo, bool) {
+// findSlkPane returns the first pane whose foreground process is slk. An
+// error means herdr could not say, which is not the same as no slk.
+func findSlkPane() (pane paneInfo, found bool, err error) {
 	panes, err := listPanes()
 	if err != nil {
-		return paneInfo{}, false
+		return paneInfo{}, false, err
 	}
 	for _, p := range panes {
 		if paneRunsSlk(p.PaneID) {
-			return p, true
+			return p, true, nil
 		}
 	}
-	return paneInfo{}, false
+	return paneInfo{}, false, nil
+}
+
+// workspaceLabel is a workspace's label, or "" when it does not exist or
+// herdr cannot say.
+func workspaceLabel(id string) string {
+	var resp struct {
+		Result struct {
+			Workspace struct {
+				Label string `json:"label"`
+			} `json:"workspace"`
+		} `json:"result"`
+	}
+	if err := herdrJSON(&resp, "workspace", "get", id); err != nil {
+		return ""
+	}
+	return resp.Result.Workspace.Label
 }
 
 func tabExists(tabID string) bool {

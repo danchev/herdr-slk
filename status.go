@@ -52,7 +52,12 @@ func restoreBadge() {
 	if !ok {
 		return
 	}
-	if pane, found := findSlkPane(); found {
+	pane, found, err := findSlkPane()
+	if err != nil {
+		// Keep the badge for the next start: slk may well be running.
+		return
+	}
+	if found {
 		if setBadge(pane.WorkspaceID, b.Value) == nil {
 			_ = saveBadge(badgeState{WS: pane.WorkspaceID, Value: b.Value, Pane: pane.PaneID})
 			return

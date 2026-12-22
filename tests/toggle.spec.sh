@@ -114,3 +114,47 @@ test_quitting_slk_started_by_toggle_clears_the_badge() {
 	herdr pane send-keys "$pane" enter >/dev/null
 	wait_for badge_cleared "$ws"
 }
+
+test_toggle_after_quitting_slk_reuses_the_slack_workspace() {
+	local work pane first
+	use_demo_slk
+	work="$(new_workspace work --focus)"
+	toggle
+	pane="$(current_pane)"
+	first="$(herdr pane current | jq -r '.result.pane.workspace_id')"
+	wait_for slk_ready "$pane"
+	herdr pane send-keys "$pane" ctrl+c >/dev/null
+	sleep 1
+	herdr pane send-keys "$pane" enter >/dev/null
+	wait_for pane_at_prompt "$pane"
+	toggle
+	wait_for pane_runs_slk "$(current_pane)"
+	assert_eq "$(workspace_count)" "2" "workspaces"
+	assert_eq "$(herdr pane current | jq -r '.result.pane.workspace_id')" "$first" "slk's workspace"
+	assert_eq "$(return_tab)" "$(jq -r .tab.tab_id <<<"$work")" "saved return tab"
+}
+
+test_toggle_does_not_start_slk_when_herdr_cannot_list_panes() {
+	local out rc=0
+	use_demo_slk
+	new_workspace work --focus >/dev/null
+	echo "w1 3" >"$BADGE_FILE"
+	flaky_herdr
+	out="$(HERDR_BIN_PATH="$TEST_TMP/flaky-herdr" run_plugin toggle 2>&1)" || rc=$?
+	assert_eq "$rc" "1" "exit code"
+	assert_contains "$out" "no answer" "warning"
+	assert_eq "$(workspace_count)" "1" "workspaces"
+	[[ -e "$BADGE_FILE" ]] || fail "the badge was forgotten"
+}
+
+test_toggle_leaves_a_workspace_herdr_named_slack_after_its_folder() {
+	local repo ws
+	use_demo_slk
+	mkdir -p "$TEST_TMP/slack"
+	repo="$(herdr workspace create --cwd "$TEST_TMP/slack" --focus | jq -c .result)"
+	ws="$(jq -r .workspace.workspace_id <<<"$repo")"
+	assert_eq "$(herdr workspace get "$ws" | jq -r .result.workspace.label)" "slack" "automatic label"
+	toggle
+	assert_eq "$(workspace_count)" "2" "workspaces"
+	wait_for pane_runs_slk "$(current_pane)"
+}

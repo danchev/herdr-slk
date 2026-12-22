@@ -9,6 +9,9 @@ import (
 	"strings"
 )
 
+// slackWorkspace labels the workspace the toggle starts slk in.
+const slackWorkspace = "slack"
+
 // configDirFile records the plugin config dir next to the stable copy, for
 // slk's hooks, which run without HERDR_PLUGIN_CONFIG_DIR.
 const configDirFile = "config-dir"
@@ -81,7 +84,7 @@ func slkLaunchLine() string {
 }
 
 // cmdToggle jumps to the tab running slk, back to the tab it came from, or
-// starts slk in a new `slack` workspace.
+// starts slk in the `slack` workspace, made if there is none.
 func cmdToggle(stderr io.Writer) int {
 	dir := os.Getenv("HERDR_PLUGIN_STATE_DIR")
 	if dir == "" {
@@ -89,9 +92,9 @@ func cmdToggle(stderr io.Writer) int {
 		return 1
 	}
 	returnTab := filepath.Join(dir, "return-tab")
-	currentTab := ""
+	currentTab, currentWS := "", ""
 	if pane, err := currentPane(); err == nil {
-		currentTab = pane.TabID
+		currentTab, currentWS = pane.TabID, pane.WorkspaceID
 	}
 	saveReturnTab := func() {
 		if currentTab != "" {
@@ -99,7 +102,13 @@ func cmdToggle(stderr io.Writer) int {
 		}
 	}
 
-	if slk, found := findSlkPane(); found {
+	slk, found, err := findSlkPane()
+	if err != nil {
+		// Not the same as no slk: starting another would leave two.
+		warn(stderr, "toggle: could not look for slk: %v", err)
+		return 1
+	}
+	if found {
 		if currentTab == slk.TabID {
 			data, _ := os.ReadFile(returnTab)
 			back := strings.TrimSpace(string(data))
@@ -118,11 +127,28 @@ func cmdToggle(stderr io.Writer) int {
 
 	// slk is not running, so any remembered badge is stale.
 	forgetBadge()
-	saveReturnTab()
 	home, _ := os.UserHomeDir()
-	out, err := herdr("workspace", "create", "--label", "slack", "--cwd", home, "--focus")
+	create := []string{"workspace", "create", "--label", slackWorkspace, "--cwd", home, "--focus"}
+	// Quitting slk leaves its workspace and shell behind: start there again
+	// instead of adding a second slack workspace. From that shell there is
+	// nothing to go back to, so keep the older return tab.
+	// The label alone will not do: herdr names a workspace after its folder,
+	// so a repo called slack has it too.
+	madeFile := filepath.Join(dir, "slack-workspace")
+	made, _ := os.ReadFile(madeFile)
+	ws := strings.TrimSpace(string(made))
+	if ws != "" && workspaceLabel(ws) != slackWorkspace {
+		ws = ""
+	}
+	if ws != "" {
+		create = []string{"tab", "create", "--workspace", ws, "--cwd", home, "--focus"}
+	}
+	if ws == "" || ws != currentWS {
+		saveReturnTab()
+	}
+	out, err := herdr(create...)
 	if err != nil {
-		warn(stderr, "toggle: could not create the slack workspace: %v", err)
+		warn(stderr, "toggle: could not open a tab for slk: %v", err)
 		return 1
 	}
 	var created struct {
@@ -131,8 +157,11 @@ func cmdToggle(stderr io.Writer) int {
 		} `json:"result"`
 	}
 	if err := json.Unmarshal(out, &created); err != nil || created.Result.RootPane.PaneID == "" {
-		warn(stderr, "toggle: unexpected reply from workspace create: %s", strings.TrimSpace(string(out)))
+		warn(stderr, "toggle: unexpected reply from %s create: %s", create[0], strings.TrimSpace(string(out)))
 		return 1
+	}
+	if ws == "" {
+		_ = os.WriteFile(madeFile, []byte(created.Result.RootPane.WorkspaceID+"\n"), 0o644)
 	}
 	if _, err := herdr("pane", "run", created.Result.RootPane.PaneID, slkLaunchLine()); err != nil {
 		warn(stderr, "toggle: could not start slk in %s: %v", created.Result.RootPane.PaneID, err)

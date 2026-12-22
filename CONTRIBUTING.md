@@ -2,6 +2,8 @@
 
 ## Layout
 
+The Herdr app mod is in [mod/](mod), laid out as the [Herdr gallery](https://herdr.dev/gallery/?type=mods) expects: `mods/slk/`, `keys.json`, `RECIPE.md` and `preview.png`. Its decisions are in [logic.js](mod/mods/slk/logic.js), which imports nothing so that node can test it; [main.js](mod/mods/slk/main.js) draws. When its look or behavior changes, change `RECIPE.md` too.
+
 The plugin is one Go package at the repository root, built into `bin/slk-herdr`:
 
 | File | Holds |
@@ -32,6 +34,7 @@ herdr plugin action invoke slk.setup
 
 ```sh
 go test ./...          # unit tests: badge formatting, config files, shell quoting, TOML edits, toast sounds, doctor parsing
+node --test mod/tests/*.test.mjs   # the mod's logic; node 22.7 or newer
 tests/run.sh           # integration tests; builds bin/slk-herdr first
 tests/run.sh toggle    # one spec file from tests/
 go vet ./... && gofmt -l . && shellcheck -x tests/*.sh
@@ -42,6 +45,18 @@ The integration tests start a throwaway headless herdr server in a named session
 New integration tests go in `tests/<subcommand>.spec.sh` as `test_*` functions. Each runs in its own subshell with `set -euo pipefail`, after every workspace in the test session has been closed.
 
 CI runs the unit tests and linters on Linux, and the integration tests on macOS and Linux against the herdr and slk versions pinned in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+### Trying the mod
+
+CI can't open the Herdr app, so check the mod in it by hand. A second app with its own home and core leaves yours alone:
+
+```sh
+T="$(mktemp -d)"   # keep it short: the core's socket path must fit in 103 bytes on macOS
+export HERDR_APP_HOME="$T/app" HC_SESSION=q XDG_STATE_HOME="$T/s" XDG_RUNTIME_DIR="$T/r" HERDR_APP_NO_UPDATE=1
+mkdir -p "$T/s" "$T/r"; herdr-app &
+```
+
+Copy `mod/mods/slk` into `$HERDR_APP_HOME/mods`, set `COMMAND` there to `["slk", "--demo"]`, add the layout block from the README, and go through "Done when" in [RECIPE.md](mod/RECIPE.md). `herdr-app shot` takes the picture for `preview.png`.
 
 ## Releasing
 
@@ -57,11 +72,13 @@ CI runs the unit tests and linters on Linux, and the integration tests on macOS 
 
 Users get the release with `herdr plugin update slk`, which refetches the ref recorded at install (the default branch unless they installed with `--ref`).
 
-## The herdr marketplace
+## The gallery and the marketplace
+
+Both list public repositories by topic, on their own, within the hour. The [gallery](https://herdr.dev/gallery/?type=mods) lists the mod by the topic `herdr-mod`: its card shows the heading and first paragraph of `mod/RECIPE.md`, and `mod/preview.png`.
 
 The [marketplace](https://herdr.dev/tui/docs/marketplace/) indexes public GitHub repositories tagged `herdr-plugin` with a parseable `herdr-plugin.toml` on the default branch. It refreshes every 30 minutes. To list this repository:
 
 ```sh
 gh repo edit danchev/herdr-slk --visibility public --accept-visibility-change-consequences
-gh repo edit danchev/herdr-slk --add-topic herdr-plugin
+gh repo edit danchev/herdr-slk --add-topic herdr-plugin --add-topic herdr-mod
 ```

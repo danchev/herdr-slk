@@ -120,3 +120,18 @@ pane_busy() { # pane_id
 	herdr pane process-info --pane "$1" |
 		jq -e '.result.process_info as $p | $p.foreground_processes | any(.pid != $p.shell_pid)' >/dev/null
 }
+
+pane_at_prompt() { # pane_id
+	! pane_busy "$1"
+}
+
+# Writes $TEST_TMP/flaky-herdr, a herdr that fails only `pane list`, as a
+# timeout would.
+flaky_herdr() {
+	cat >"$TEST_TMP/flaky-herdr" <<-EOF
+		#!/bin/sh
+		[ "\$1 \$2" = "pane list" ] && { echo "no answer" >&2; exit 1; }
+		exec "$(command -v herdr)" "\$@"
+	EOF
+	chmod +x "$TEST_TMP/flaky-herdr"
+}
