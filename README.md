@@ -44,6 +44,12 @@ Or by hand:
 
 To start slk with a full path or flags, edit `config.js` in the mod's folder. To remove the mod, take out the layout block and the key, then delete the folder. [`mod/RECIPE.md`](mod/RECIPE.md) describes how it looks and behaves in full.
 
+### Matching slk's colors
+
+slk draws its own background, so it stands out against Herdr's. [`themes/herdr.toml`](themes/herdr.toml) is an slk theme in the colors of Herdr's default dark theme, graphite. Copy it to `~/.config/slk/themes/herdr.toml`, restart slk, and pick "Herdr" with `ctrl-y` for one workspace or `ctrl-shift-y` for all. It doesn't follow Herdr when you switch themes.
+
+### With the plugin
+
 If you also use the plugin, its hooks do no harm in the app: the badge hook does nothing there, and notifications go to the desktop.
 
 ## The Herdr TUI plugin

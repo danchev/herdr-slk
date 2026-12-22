@@ -1,0 +1,18 @@
+# Herdr's default dark theme (graphite), for slk.
+name = "Herdr"
+
+[colors]
+primary = "#96b2d7"
+accent = "#a6bd91"
+warning = "#d8be87"
+error = "#dc8c95"
+background = "#17191d"
+surface = "#25272b"
+surface_dark = "#131518"
+text = "#eeeeef"
+text_muted = "#98999b"
+border = "#2c2e31"
+sidebar_background = "#131518"
+rail_background = "#101114"
+selection_background = "#394454"
+selection_foreground = "#eeeeef"
