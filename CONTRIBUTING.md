@@ -44,7 +44,7 @@ The integration tests start a throwaway headless herdr server in a named session
 
 New integration tests go in `tests/<subcommand>.spec.sh` as `test_*` functions. Each runs in its own subshell with `set -euo pipefail`, after every workspace in the test session has been closed.
 
-CI runs the unit tests and linters on Linux, and the integration tests on Linux and macOS. Linux uses the herdr and slk versions pinned in [.github/workflows/ci.yml](.github/workflows/ci.yml), the oldest supported; macOS uses the latest from Homebrew.
+CI runs the unit tests and linters on Linux, and the integration tests on Linux and macOS. Linux uses the herdr and slk versions pinned in [.github/workflows/ci.yml](https://github.com/danchev/herdr-slk/blob/master/.github/workflows/ci.yml), the oldest supported; macOS uses the latest from Homebrew.
 
 ### Trying the mod
 
@@ -74,7 +74,7 @@ Users get the release with `herdr plugin update slk`, which refetches the ref re
 
 ## The docs site
 
-GitHub Pages builds the site from the Markdown in this repository, with [_config.yml](_config.yml). Link to folders and to files without an extension by their full GitHub URL: relative links to them work on GitHub but not on the site.
+GitHub Pages builds the site from the Markdown in this repository, with [_config.yml](https://github.com/danchev/herdr-slk/blob/master/_config.yml). Link to folders, to files without an extension, and to paths that start with `.` or `_` by their full GitHub URL: relative links to them work on GitHub but not on the site.
 
 ## The gallery and the marketplace
 
