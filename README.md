@@ -32,6 +32,13 @@ Or by hand:
    ```json
    { "id": "work-bottom", "type": "block", "size": { "px": 28 }, "content": { "mod": "slk" } }
    ```
+   To share the bar with another mod, such as [session-bar](https://github.com/cybertron288/herdr-mods/tree/main/session-bar), make it a row:
+   ```json
+   { "id": "work-bottom", "type": "row", "size": { "px": 28 }, "children": [
+     { "id": "slk", "type": "block", "size": { "px": 170 }, "content": { "mod": "slk" } },
+     { "id": "status", "type": "block", "size": { "weight": 1 }, "content": { "mod": "session-bar" } }
+   ] }
+   ```
 4. Add the key from [`mod/keys.json`](mod/keys.json) to `~/.config/herdr-app/keys.json`.
 5. Run `herdr-app check ~/.config/herdr-app/mods/slk` to check the mod, then `herdr-app status` with the app open: it lists any errors in the files you edited.
 
