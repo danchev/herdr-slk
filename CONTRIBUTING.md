@@ -2,7 +2,7 @@
 
 ## Layout
 
-The Herdr app mod is in [mod/](mod), laid out as the [Herdr gallery](https://herdr.dev/gallery/?type=mods) expects: `mods/slk/`, `keys.json`, `RECIPE.md` and `preview.png`. Its decisions are in [logic.js](mod/mods/slk/logic.js), which imports nothing so that node can test it; [main.js](mod/mods/slk/main.js) draws. When its look or behavior changes, change `RECIPE.md` too.
+The Herdr app mod is in [mod/](mod), laid out as the [Herdr gallery](https://herdr.dev/gallery/?type=mods) expects: `mods/slk/`, `keys.json`, `RECIPE.md` and `preview.png`. Its decisions are in [logic.js](mod/mods/slk/logic.js), which imports nothing so that node can test it; [main.js](mod/mods/slk/main.js) draws. When its look or behavior changes, change `RECIPE.md` too. [themes/](themes) holds the slk theme in the app's colors.
 
 The plugin is one Go package at the repository root, built into `bin/slk-herdr`:
 
@@ -18,7 +18,7 @@ The plugin is one Go package at the repository root, built into `bin/slk-herdr`:
 | [badge.go](badge.go) | The unread badge: formatting and the `badge` state file |
 | [herdr.go](herdr.go) | The herdr CLI wrapper |
 
-It uses only the standard library and must build with the Go version in [go.mod](go.mod).
+[docs/how-it-works.md](docs/how-it-works.md) describes what each subcommand does. The plugin uses only the standard library and must build with the Go version in [go.mod](go.mod).
 
 ## Building and linking a checkout
 
@@ -44,7 +44,7 @@ The integration tests start a throwaway headless herdr server in a named session
 
 New integration tests go in `tests/<subcommand>.spec.sh` as `test_*` functions. Each runs in its own subshell with `set -euo pipefail`, after every workspace in the test session has been closed.
 
-CI runs the unit tests and linters on Linux, and the integration tests on macOS and Linux against the herdr and slk versions pinned in [.github/workflows/ci.yml](.github/workflows/ci.yml).
+CI runs the unit tests and linters on Linux, and the integration tests on Linux and macOS. Linux uses the herdr and slk versions pinned in [.github/workflows/ci.yml](.github/workflows/ci.yml), the oldest supported; macOS uses the latest from Homebrew.
 
 ### Trying the mod
 
@@ -61,7 +61,7 @@ Copy `mod/mods/slk` into `$HERDR_APP_HOME/mods`, set `COMMAND` there to `["slk",
 ## Releasing
 
 1. Update [CHANGELOG.md](CHANGELOG.md) and bump `version` in [herdr-plugin.toml](herdr-plugin.toml). The herdr marketplace shows this version.
-2. If the release needs a newer herdr or slk, raise `min_herdr_version`, the versions pinned in CI, and the requirements in the README.
+2. If the release needs a newer herdr or slk, raise `min_herdr_version`, the versions pinned in CI, and the requirements in the README and [docs/plugin.md](docs/plugin.md).
 3. Commit, push `master`, and wait for CI to pass.
 4. Tag and release:
    ```sh

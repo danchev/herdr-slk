@@ -12,7 +12,7 @@
 //	event    event hooks: move the badge with slk's pane, clear it when slk goes
 //	doctor   plugin action: check the setup and show what to fix
 //
-// See README.md for installation, configuration and how it works.
+// See README.md for installation, and docs/ for configuration and how it works.
 package main
 
 import (
